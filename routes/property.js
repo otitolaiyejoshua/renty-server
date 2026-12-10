@@ -41,7 +41,11 @@ router.post('/', upload, (req, res) => {
       !req.files.interiorImage3) {
     return res.status(400).json({ error: 'All image uploads are required.' });
   }
-
+  if (!agentId || !Number.isInteger(Number(agentId))) {
+  return res.status(400).json({
+    error: 'A valid agent ID is required.'
+  });
+}
   const mainImage = req.files.mainImage[0].filename;
   const interiorImage1 = req.files.interiorImage1[0].filename;
   const interiorImage2 = req.files.interiorImage2[0].filename;
