@@ -50,7 +50,9 @@ router.post('/', upload, (req, res) => {
   const interiorImage1 = req.files.interiorImage1[0].filename;
   const interiorImage2 = req.files.interiorImage2[0].filename;
   const interiorImage3 = req.files.interiorImage3[0].filename;
-
+  console.log('Incoming property request:', req.body);
+  console.log('Received agentId:', req.body.agentId);
+  
   const query = `
     INSERT INTO properties 
     (title, address, price, agentId, region, university, mainImage, interiorImage1, interiorImage2, interiorImage3, bathrooms, toilets, rooms, kitchens)
