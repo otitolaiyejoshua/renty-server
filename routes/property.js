@@ -6,6 +6,7 @@ const fs = require('fs');
 const router = express.Router();
 const db = require('../db'); // Ensure this points to your DB configuration
 const uploadDir = path.join(__dirname, '../uploads');
+console.log('MULTER UPLOAD DIRECTORY:', uploadDir);
 
 if (!fs.existsSync(uploadDir)) {
   fs.mkdirSync(uploadDir, { recursive: true });
