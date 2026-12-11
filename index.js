@@ -89,12 +89,17 @@ app.use('/api/analytics', analyticsRoutes);
 app.use('/api/userSettings', userSettingsRoutes);
 app.use('/api/agentSettings', agentSettingsRoutes);
 app.use('/uploads', express.static(uploadsPath));
+
 // Health check route
 app.get('/', (req, res) => {
   res.send('✅ Renty backend is running');
 });
 
-// Start server
-server.listen(PORT, () => {
-  console.log(`🚀 Server is running on port ${PORT}`);
+// Start server - Render compatible
+server.listen(PORT, '0.0.0.0', () => {
+  console.log(`🚀 Renty backend is running on port ${PORT}`);
+});
+
+server.on('error', (err) => {
+  console.error('❌ Server startup error:', err);
 });
