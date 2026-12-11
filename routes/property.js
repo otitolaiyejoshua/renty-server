@@ -38,44 +38,105 @@ const uploadToCloudinary = (file) => {
   });
 };
 // POST route to add a new property
-router.post('/', upload, (req, res) => {
-  const { title, address, price, agentId, region, university, bathrooms, toilets, rooms, kitchens } = req.body;
 
-  if (!req.files ||
-      !req.files.mainImage ||
-      !req.files.interiorImage1 ||
-      !req.files.interiorImage2 ||
-      !req.files.interiorImage3) {
-    return res.status(400).json({ error: 'All image uploads are required.' });
-  }
-  if (!agentId || !Number.isInteger(Number(agentId))) {
-  return res.status(400).json({
-    error: 'A valid agent ID is required.'
-  });
-}
-  const mainImage = req.files.mainImage[0].filename;
-  const interiorImage1 = req.files.interiorImage1[0].filename;
-  const interiorImage2 = req.files.interiorImage2[0].filename;
-  const interiorImage3 = req.files.interiorImage3[0].filename;
-  console.log('Incoming property request:', req.body);
-  console.log('Received agentId:', req.body.agentId);
-  
-  const query = `
-    INSERT INTO properties 
-    (title, address, price, agentId, region, university, mainImage, interiorImage1, interiorImage2, interiorImage3, bathrooms, toilets, rooms, kitchens)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `;
-  const values = [title, address, price, agentId, region, university, mainImage, interiorImage1, interiorImage2, interiorImage3, bathrooms, toilets, rooms, kitchens];
+router.post('/', upload, async (req, res) => {
+  try {
+    const {
+      title,
+      address,
+      price,
+      agentId,
+      region,
+      university,
+      bathrooms,
+      toilets,
+      rooms,
+      kitchens
+    } = req.body;
 
-  db.query(query, values, (error, results) => {
-    if (error) {
-      console.error('Error adding property:', error);
-      return res.status(500).json({ error: 'Error adding property.' });
+    if (!req.files ||
+        !req.files.mainImage ||
+        !req.files.interiorImage1 ||
+        !req.files.interiorImage2 ||
+        !req.files.interiorImage3) {
+      return res.status(400).json({
+        error: 'All image uploads are required.'
+      });
     }
-    res.status(201).json({ message: 'Property added successfully.' });
-  });
-});
 
+    if (!agentId || !Number.isInteger(Number(agentId))) {
+      return res.status(400).json({
+        error: 'A valid agent ID is required.'
+      });
+    }
+
+    // Upload all four images to Cloudinary
+    const [
+      mainImage,
+      interiorImage1,
+      interiorImage2,
+      interiorImage3
+    ] = await Promise.all([
+      uploadToCloudinary(req.files.mainImage[0]),
+      uploadToCloudinary(req.files.interiorImage1[0]),
+      uploadToCloudinary(req.files.interiorImage2[0]),
+      uploadToCloudinary(req.files.interiorImage3[0])
+    ]);
+
+    const query = `
+      INSERT INTO properties
+      (title, address, price, agentId, region, university,
+       mainImage, interiorImage1, interiorImage2,
+       interiorImage3, bathrooms, toilets, rooms, kitchens)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `;
+
+    const values = [
+      title,
+      address,
+      price,
+      agentId,
+      region,
+      university,
+      mainImage,
+      interiorImage1,
+      interiorImage2,
+      interiorImage3,
+      bathrooms,
+      toilets,
+      rooms,
+      kitchens
+    ];
+
+    db.query(query, values, (error, results) => {
+      if (error) {
+        console.error('Database insertion error:', error);
+        return res.status(500).json({
+          error: 'Error adding property.'
+        });
+      }
+
+      res.status(201).json({
+        message: 'Property added successfully.',
+        propertyId: results.insertId,
+        images: {
+          mainImage,
+          interiorImage1,
+          interiorImage2,
+          interiorImage3
+        }
+      });
+    });
+
+  } catch (error) {
+    console.error('Cloudinary upload error:', error);
+
+    res.status(500).json({
+      error: 'Property image upload failed.',
+      details: error.message
+    });
+  }
+});
 // PUT route to update a property
 router.put('/:id', upload, (req, res) => {
   const { id } = req.params;
