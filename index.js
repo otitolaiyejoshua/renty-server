@@ -75,6 +75,10 @@ io.on('connection', (socket) => {
     console.log('🔴 A user disconnected');
   });
 });
+const uploadsPath = path.join(__dirname, 'uploads');
+
+console.log('STATIC UPLOAD DIRECTORY:', uploadsPath);
+console.log('UPLOAD DIRECTORY EXISTS:', require('fs').existsSync(uploadsPath));
 
 // Routes
 app.use('/api/auth', authRoutes);
@@ -84,8 +88,7 @@ app.use('/api/payments', paymentsRouter);
 app.use('/api/analytics', analyticsRoutes);
 app.use('/api/userSettings', userSettingsRoutes);
 app.use('/api/agentSettings', agentSettingsRoutes);
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
-
+app.use('/uploads', express.static(uploadsPath));
 // Health check route
 app.get('/', (req, res) => {
   res.send('✅ Renty backend is running');
