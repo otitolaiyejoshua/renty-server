@@ -138,47 +138,78 @@ router.post('/', upload, async (req, res) => {
   }
 });
 // PUT route to update a property
-router.put('/:id', upload, (req, res) => {
-  const { id } = req.params;
-  const { title, address, region, university, price, bathrooms, toilets, rooms, kitchens } = req.body;
 
-  const updates = {
-    title,
-    address,
-    region,
-    university,
-    price,
-    bathrooms,
-    toilets,
-    rooms,
-    kitchens,
-  };
+router.put('/:id', upload, async (req, res) => {
+  try {
+    const { id } = req.params;
 
-  if (req.files.mainImage) {
-    updates.mainImage = req.files.mainImage[0].filename;
-  }
+    const {
+      title,
+      address,
+      region,
+      university,
+      price,
+      bathrooms,
+      toilets,
+      rooms,
+      kitchens
+    } = req.body;
 
-  if (req.files.interiorImage1) {
-    updates.interiorImage1 = req.files.interiorImage1[0].filename;
-  }
+    const updates = {
+      title,
+      address,
+      region,
+      university,
+      price,
+      bathrooms,
+      toilets,
+      rooms,
+      kitchens
+    };
 
-  if (req.files.interiorImage2) {
-    updates.interiorImage2 = req.files.interiorImage2[0].filename;
-  }
+    // Only upload images that were actually changed
+    const imageFields = [
+      'mainImage',
+      'interiorImage1',
+      'interiorImage2',
+      'interiorImage3'
+    ];
 
-  if (req.files.interiorImage3) {
-    updates.interiorImage3 = req.files.interiorImage3[0].filename;
-  }
-
-  const query = 'UPDATE properties SET ? WHERE id = ?';
-  db.query(query, [updates, id], (error, results) => {
-    if (error) {
-      console.error('Error updating property:', error);
-      return res.status(500).json({ message: 'Error updating property.', error });
+    for (const field of imageFields) {
+      if (req.files && req.files[field]) {
+        updates[field] = await uploadToCloudinary(
+          req.files[field][0]
+        );
+      }
     }
-    res.status(200).json({ message: 'Property updated successfully.' });
-  });
+
+    db.query(
+      'UPDATE properties SET ? WHERE id = ?',
+      [updates, id],
+      (error, results) => {
+        if (error) {
+          console.error('Property update error:', error);
+          return res.status(500).json({
+            message: 'Error updating property.'
+          });
+        }
+
+        res.status(200).json({
+          message: 'Property updated successfully.'
+        });
+      }
+    );
+
+  } catch (error) {
+    console.error('Cloudinary update error:', error);
+
+    res.status(500).json({
+      message: 'Property image update failed.',
+      error: error.message
+    });
+  }
 });
+
 
 // DELETE route to remove a property
 router.delete('/delete/:id', (req, res) => {
