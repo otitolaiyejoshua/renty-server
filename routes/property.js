@@ -1,29 +1,22 @@
-// src/routes/properties.js
 const express = require('express');
 const multer = require('multer');
-const path = require('path');
-const fs = require('fs');
 const router = express.Router();
-const db = require('../db'); // Ensure this points to your DB configuration
-const uploadDir = path.join(__dirname, '../uploads');
-console.log('MULTER UPLOAD DIRECTORY:', uploadDir);
+const db = require('../db');
+const cloudinary = require('cloudinary').v2;
 
-if (!fs.existsSync(uploadDir)) {
-  fs.mkdirSync(uploadDir, { recursive: true });
-}
-// Set up Multer storage configuration
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-  cb(null, uploadDir);
-},
-  filename: (req, file, cb) => {
-    cb(null, Date.now() + path.extname(file.originalname));
-  }
+cloudinary.config({
+  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+  api_key: process.env.CLOUDINARY_API_KEY,
+  api_secret: process.env.CLOUDINARY_API_SECRET
 });
 
-// Multer upload configuration
+const storage = multer.memoryStorage();
+
 const upload = multer({
-  storage: storage
+  storage,
+  limits: {
+    fileSize: 10 * 1024 * 1024 // 10MB per image
+  }
 }).fields([
   { name: 'mainImage', maxCount: 1 },
   { name: 'interiorImage1', maxCount: 1 },
@@ -31,6 +24,19 @@ const upload = multer({
   { name: 'interiorImage3', maxCount: 1 }
 ]);
 
+const uploadToCloudinary = (file) => {
+  return new Promise((resolve, reject) => {
+    const stream = cloudinary.uploader.upload_stream(
+      { folder: 'renty/properties', resource_type: 'image' },
+      (error, result) => {
+        if (error) return reject(error);
+        resolve(result.secure_url);
+      }
+    );
+
+    stream.end(file.buffer);
+  });
+};
 // POST route to add a new property
 router.post('/', upload, (req, res) => {
   const { title, address, price, agentId, region, university, bathrooms, toilets, rooms, kitchens } = req.body;
